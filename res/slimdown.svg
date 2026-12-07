@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Slimdown: a large frame squeezed into a small one. Copyright (C) 2026 TOSHIYA INOUE, GPL-3.0-only -->
+  <rect width="1024" height="1024" rx="224" fill="#141A22"/>
+  <rect x="152" y="252" width="720" height="520" rx="72" fill="none" stroke="#168F88" stroke-width="44"/>
+  <g stroke="#2BD1BE" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M232 332 L338 420 M338 352 L338 420 L270 420"/>
+    <path d="M792 332 L686 420 M686 352 L686 420 L754 420"/>
+    <path d="M232 692 L338 604 M338 672 L338 604 L270 604"/>
+    <path d="M792 692 L686 604 M686 672 L686 604 L754 604"/>
+  </g>
+  <rect x="392" y="432" width="240" height="160" rx="32" fill="#2BD1BE"/>
+  <polygon points="488,468 488,556 560,512" fill="#FFFFFF"/>
+</svg>

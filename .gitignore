@@ -1,0 +1,17 @@
+# build outputs
+/build/
+/build-*/
+/dist/
+/out/
+/setup/*.exe
+/package/
+# bundled third-party binaries (downloaded, not committed)
+/third_party/ffmpeg/*.exe
+# test media
+*.mp4
+*.mov
+*.mkv
+*.avi
+/third_party/ffmpeg/cache/
+/third_party/ffmpeg/licenses/
+/third_party/ffmpeg/build.log
