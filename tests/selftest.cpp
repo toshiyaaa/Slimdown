@@ -148,7 +148,7 @@ int main(int argc, char* argv[])
     // 3. Fallback: an encoder that is not there first, CPU second
     {
         Encoder missing = Encoder::Cpu;
-        for (Encoder e : Encoders::all())
+        for (Encoder e : {Encoder::Nvidia, Encoder::Intel, Encoder::Amd})
             if (!available.contains(e))
                 missing = e;
         if (missing != Encoder::Cpu) {

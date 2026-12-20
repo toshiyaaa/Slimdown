@@ -18,6 +18,7 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 public:
     explicit MainWindow(QWidget* parent = nullptr);
+    void setInputFile(const QString& path);
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -29,8 +30,9 @@ private:
     void buildMenu();
     void probeEncoders();
     void onProbeFinished(const QList<Encoder>& available);
-    void setInputFile(const QString& path);
     void chooseInput();
+    // Short state in the corner of the preview panel; tone: "", "busy", "ready" or "live".
+    void setState(const QString& text, const char* tone = "");
     void chooseOutputDir();
     void startCompression();
     void onProgress(double percent, qint64 remainingSec);
@@ -58,6 +60,7 @@ private:
     QPushButton* m_startButton = nullptr;
     QPushButton* m_cancelButton = nullptr;
     QLabel* m_preview = nullptr;
+    QLabel* m_state = nullptr;
     QLabel* m_status = nullptr;
     QProgressBar* m_progress = nullptr;
     QLabel* m_detail = nullptr;

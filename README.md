@@ -13,23 +13,28 @@
 
 ## 動作環境
 
-Windows 10 / 11（64 ビット）
+- x64 版：Windows 10 / 11（Intel・AMD の CPU の PC）
+- ARM64 版：Windows 11（ARM の CPU の PC）。GPU は NVIDIA（NVENC）だけに対応し、ほかは CPU で圧縮します。
 
 ## ビルド
 
-必要なもの：Visual Studio 2022（C++）、CMake 3.21 以上、Ninja、Qt 6.5 以上（MSVC 2022 64-bit）、Inno Setup 6。
+必要なもの：Visual Studio 2022 以降（C++）、CMake 3.21 以上、Ninja、Qt 6.8 以上（MSVC 2022 64-bit または ARM64、Qt SVG を含む）、Inno Setup 6。ARM64 版は ARM64 の Windows 11 の上で作ります。
 
 ```bat
 scripts\build.cmd
+scripts\build.cmd arm64
 ```
 
-`QT_ROOT` を設定すると Qt の場所を変えられます（既定 `C:\Qt-oss\6.8.3\msvc2022_64`）。
+結果は `build-x64` と `build-arm64` に入ります。
 
-インストーラー（`build\installer\Slimdown-<版>-Setup.exe`）：
+`QT_ROOT` を設定すると Qt の場所を変えられます（既定 `C:\Qt-oss\6.8.3\msvc2022_64`、ARM64 は `msvc2022_arm64`）。
+
+インストーラー（`build-x64\installer\Slimdown-<版>-Setup.exe`、`build-arm64\installer\Slimdown-<版>-arm64-Setup.exe`）：
 
 ```powershell
-# 先に third_party\ffmpeg\ffmpeg.exe を置く（third_party\ffmpeg\README.md 参照）
+# 先に third_party\ffmpeg\ffmpeg.exe を置く（third_party\ffmpeg\README.md 参照。ARM64 版は third_party\ffmpeg\arm64\ffmpeg.exe）
 pwsh scripts\package.ps1
+pwsh scripts\package.ps1 -Arch arm64
 # コード署名する場合
 $env:SLIMDOWN_SIGN_THUMBPRINT = '<証明書の拇印>'; pwsh scripts\package.ps1
 ```
@@ -40,7 +45,11 @@ $env:SLIMDOWN_SIGN_THUMBPRINT = '<証明書の拇印>'; pwsh scripts\package.ps1
 
 ```powershell
 $env:PATH = "C:\Qt-oss\6.8.3\msvc2022_64\bin;$env:PATH"
-build\slimdown_selftest.exe third_party\ffmpeg\ffmpeg.exe $env:TEMP\slimdown-test
+build-x64\slimdown_selftest.exe third_party\ffmpeg\ffmpeg.exe $env:TEMP\slimdown-test
+# 実際の画面を動かして、圧縮と中止を確かめる（画面の画像も保存する。ffmpeg.exe は PATH から探す）
+# 2 つ目の動画は、数秒で終わらない長さ（10 分くらい）のものにする
+$env:PATH = "$PWD\third_party\ffmpeg;$env:PATH"
+build-x64\slimdown_ui_test.exe $env:TEMP\slimdown-test\short.mp4 $env:TEMP\slimdown-test\long10min.mp4 $env:TEMP\slimdown-test\ui
 ```
 
 ## Issue とプルリクエスト

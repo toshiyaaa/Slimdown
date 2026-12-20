@@ -5,7 +5,12 @@ namespace Encoders {
 
 const QList<Encoder>& all()
 {
+#if defined(_M_ARM64)
+    // Windows ARM64 has no Intel or AMD GPU drivers.
+    static const QList<Encoder> list{Encoder::Nvidia, Encoder::Cpu};
+#else
     static const QList<Encoder> list{Encoder::Nvidia, Encoder::Intel, Encoder::Amd, Encoder::Cpu};
+#endif
     return list;
 }
 

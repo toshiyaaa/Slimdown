@@ -11,7 +11,7 @@
 #include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFormLayout>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -30,6 +30,7 @@
 #include "Containers.h"
 #include "EncoderProbe.h"
 #include "ProcessUtil.h"
+#include "Theme.h"
 #include "version.h"
 
 namespace {
@@ -85,95 +86,134 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 
 void MainWindow::buildUi()
 {
+    using Theme::makeLabel;
+    using Theme::makePanel;
+
     auto* central = new QWidget(this);
     auto* layout = new QVBoxLayout(central);
-    layout->setContentsMargins(18, 14, 18, 14);
-    layout->setSpacing(10);
+    layout->setContentsMargins(8, 8, 8, 8);
+    layout->setSpacing(8);
 
-    auto* heading = new QLabel(tr("動画を小さく圧縮します。ここに動画をドラッグしても選べます。"), central);
-    layout->addWidget(heading);
+    // --- what to compress, and how
+    auto* jobPanel = makePanel(central);
+    auto* jobLayout = new QVBoxLayout(jobPanel);
+    jobLayout->setContentsMargins(12, 10, 12, 12);
+    jobLayout->setSpacing(8);
+    auto* jobHeader = new QHBoxLayout;
+    jobHeader->setSpacing(10);
+    jobHeader->addWidget(makeLabel(tr("動画"), "deckTag", jobPanel));
+    jobHeader->addWidget(makeLabel(tr("ここに動画をドラッグしても選べます"), "note", jobPanel));
+    jobHeader->addStretch();
+    jobLayout->addLayout(jobHeader);
 
-    auto* form = new QFormLayout;
-    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    auto* form = new QGridLayout;
+    form->setHorizontalSpacing(10);
+    form->setVerticalSpacing(6);
+    form->setColumnStretch(1, 1);
+    const auto addField = [&](const QString& text, QWidget* field) {
+        const int row = form->rowCount();
+        auto* label = makeLabel(text, "muted", jobPanel);
+        label->setBuddy(field);
+        form->addWidget(label, row, 0);
+        return row;
+    };
 
-    m_inputEdit = new QLineEdit(central);
+    m_inputEdit = new QLineEdit(jobPanel);
     m_inputEdit->setReadOnly(true);
     m_inputEdit->setPlaceholderText(tr("圧縮する動画を選んでください"));
-    m_inputButton = new QPushButton(tr("選択…"), central);
+    m_inputButton = new QPushButton(tr("選択…"), jobPanel);
     connect(m_inputButton, &QPushButton::clicked, this, &MainWindow::chooseInput);
-    auto* inputRow = new QHBoxLayout;
-    inputRow->addWidget(m_inputEdit, 1);
-    inputRow->addWidget(m_inputButton);
-    form->addRow(tr("圧縮する動画:"), inputRow);
+    int row = addField(tr("圧縮する動画"), m_inputEdit);
+    form->addWidget(m_inputEdit, row, 1, 1, 2);
+    form->addWidget(m_inputButton, row, 3);
 
-    m_outputEdit = new QLineEdit(central);
+    m_outputEdit = new QLineEdit(jobPanel);
     m_outputEdit->setReadOnly(true);
     m_outputEdit->setPlaceholderText(tr("（空欄なら元の動画と同じフォルダー）"));
-    m_outputButton = new QPushButton(tr("選択…"), central);
-    connect(m_outputButton, &QPushButton::clicked, this, &MainWindow::chooseOutputDir);
-    m_outputClearButton = new QPushButton(tr("空欄に戻す"), central);
+    m_outputClearButton = new QPushButton(tr("空欄に戻す"), jobPanel);
     connect(m_outputClearButton, &QPushButton::clicked, this, [this] {
         m_outputEdit->clear();
         QSettings().remove(QStringLiteral("outputDir"));
     });
-    auto* outputRow = new QHBoxLayout;
-    outputRow->addWidget(m_outputEdit, 1);
-    outputRow->addWidget(m_outputButton);
-    outputRow->addWidget(m_outputClearButton);
-    form->addRow(tr("保存先フォルダー:"), outputRow);
+    m_outputButton = new QPushButton(tr("選択…"), jobPanel);
+    connect(m_outputButton, &QPushButton::clicked, this, &MainWindow::chooseOutputDir);
+    row = addField(tr("保存先フォルダー"), m_outputEdit);
+    form->addWidget(m_outputEdit, row, 1);
+    form->addWidget(m_outputClearButton, row, 2);
+    form->addWidget(m_outputButton, row, 3);
 
-    m_qualityCombo = new QComboBox(central);
+    m_qualityCombo = new QComboBox(jobPanel);
     for (Quality q : {Quality::High, Quality::Standard, Quality::Small})
         m_qualityCombo->addItem(Encoders::qualityLabel(q), static_cast<int>(q));
     connect(m_qualityCombo, &QComboBox::currentIndexChanged, this,
             [](int index) { QSettings().setValue(QStringLiteral("quality"), index); });
-    form->addRow(tr("画質:"), m_qualityCombo);
+    row = addField(tr("画質"), m_qualityCombo);
+    form->addWidget(m_qualityCombo, row, 1, 1, 3);
 
-    m_encoderCombo = new QComboBox(central);
+    m_encoderCombo = new QComboBox(jobPanel);
     m_encoderCombo->addItem(tr("確認しています…"));
-    form->addRow(tr("圧縮に使うもの:"), m_encoderCombo);
-    layout->addLayout(form);
+    row = addField(tr("圧縮に使うもの"), m_encoderCombo);
+    form->addWidget(m_encoderCombo, row, 1, 1, 3);
+    jobLayout->addLayout(form);
 
     auto* buttons = new QHBoxLayout;
-    buttons->addStretch();
-    m_startButton = new QPushButton(tr("圧縮開始"), central);
-    m_startButton->setMinimumWidth(150);
+    buttons->setSpacing(8);
+    m_startButton = new QPushButton(tr("圧縮開始"), jobPanel);
+    m_startButton->setObjectName(QStringLiteral("startButton"));
+    m_startButton->setProperty("kind", QStringLiteral("take"));
     m_startButton->setDefault(true);
     connect(m_startButton, &QPushButton::clicked, this, &MainWindow::startCompression);
-    m_cancelButton = new QPushButton(tr("中止"), central);
-    m_cancelButton->setMinimumWidth(150);
+    m_cancelButton = new QPushButton(tr("中止"), jobPanel);
+    m_cancelButton->setObjectName(QStringLiteral("cancelButton"));
+    m_cancelButton->setProperty("kind", QStringLiteral("stop"));
     connect(m_cancelButton, &QPushButton::clicked, m_compressor, &Compressor::cancel);
-    buttons->addWidget(m_startButton);
-    buttons->addSpacing(12);
-    buttons->addWidget(m_cancelButton);
-    buttons->addStretch();
-    layout->addLayout(buttons);
+    buttons->addWidget(m_startButton, 3);
+    buttons->addWidget(m_cancelButton, 1);
+    jobLayout->addSpacing(2);
+    jobLayout->addLayout(buttons);
+    layout->addWidget(jobPanel);
 
-    m_preview = new QLabel(tr("プレビュー"), central);
-    m_preview->setFixedSize(Compressor::PreviewWidth, Compressor::PreviewHeight);
+    // --- progress
+    auto* viewPanel = makePanel(central);
+    auto* viewLayout = new QVBoxLayout(viewPanel);
+    viewLayout->setContentsMargins(12, 10, 12, 12);
+    viewLayout->setSpacing(8);
+    auto* viewHeader = new QHBoxLayout;
+    viewHeader->setSpacing(10);
+    viewHeader->addWidget(makeLabel(tr("プレビュー"), "deckTag", viewPanel));
+    viewHeader->addStretch();
+    m_state = makeLabel(QString(), "state", viewPanel);
+    m_state->setObjectName(QStringLiteral("state"));
+    viewHeader->addWidget(m_state);
+    viewLayout->addLayout(viewHeader);
+
+    m_preview = makeLabel(QString(), "screen", viewPanel);
+    m_preview->setMinimumSize(Compressor::PreviewWidth, Compressor::PreviewHeight);
     m_preview->setAlignment(Qt::AlignCenter);
-    m_preview->setStyleSheet(QStringLiteral("background:#000; color:#9aa4ae;"));
-    layout->addWidget(m_preview, 0, Qt::AlignHCenter);
+    viewLayout->addWidget(m_preview, 1);
 
-    m_status = new QLabel(central);
-    m_status->setAlignment(Qt::AlignCenter);
-    QFont bold = m_status->font();
-    bold.setBold(true);
-    m_status->setFont(bold);
-    layout->addWidget(m_status);
-
-    m_progress = new QProgressBar(central);
+    m_progress = new QProgressBar(viewPanel);
     m_progress->setRange(0, 1000);
     m_progress->setTextVisible(false);
-    layout->addWidget(m_progress);
+    viewLayout->addWidget(m_progress);
 
-    m_detail = new QLabel(central);
-    m_detail->setAlignment(Qt::AlignCenter);
+    m_status = makeLabel(QString(), "heading", viewPanel);
+    m_status->setWordWrap(true);
+    viewLayout->addWidget(m_status);
+    m_detail = makeLabel(QString(), "muted", viewPanel);
+    m_detail->setWordWrap(true);
     m_detail->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layout->addWidget(m_detail);
+    viewLayout->addWidget(m_detail);
+    layout->addWidget(viewPanel, 1);
 
     setCentralWidget(central);
     setMinimumWidth(620);
+}
+
+void MainWindow::setState(const QString& text, const char* tone)
+{
+    m_state->setText(text);
+    Theme::setStyleProperty(m_state, "tone", QString::fromLatin1(tone));
 }
 
 void MainWindow::buildMenu()
@@ -189,10 +229,12 @@ void MainWindow::probeEncoders()
     if (m_ffmpeg.isEmpty()) {
         m_encoderCombo->clear();
         m_encoderCombo->addItem(tr("ffmpeg が見つかりません"));
+        setState(tr("エラー"), "live");
         m_status->setText(tr("ffmpeg.exe が見つかりません。"));
         m_detail->setText(tr("Slimdown.exe と同じフォルダーに ffmpeg.exe を置くか、インストールし直してください。"));
         return;
     }
+    setState(tr("確認中"), "busy");
     m_status->setText(tr("この PC で使える GPU を確認しています…"));
     auto* probe = new EncoderProbe(m_ffmpeg, this);
     connect(probe, &EncoderProbe::finished, this, [this, probe](const QList<Encoder>& available) {
@@ -210,6 +252,7 @@ void MainWindow::onProbeFinished(const QList<Encoder>& available)
 
     if (available.isEmpty()) {
         m_encoderCombo->addItem(tr("使えるものがありません"));
+        setState(tr("エラー"), "live");
         m_status->setText(tr("圧縮に使える方式が見つかりませんでした。"));
         m_detail->setText(tr("同梱の ffmpeg.exe が壊れている可能性があります。インストールし直してください。"));
         setRunning(false);
@@ -246,7 +289,8 @@ void MainWindow::onProbeFinished(const QList<Encoder>& available)
                              value == AutoEncoder ? QString() : Encoders::ffmpegName(static_cast<Encoder>(value)));
     });
 
-    m_status->setText(tr("待機中"));
+    setState(tr("待機中"));
+    m_status->setText(tr("動画を選んで「圧縮開始」を押してください"));
     m_detail->setText(gpus.isEmpty() ? tr("GPU での圧縮は使えません。CPU で圧縮します（時間がかかります）。")
                                      : tr("使える GPU: %1").arg(gpus.join(QStringLiteral("、"))));
     setRunning(false);
@@ -331,6 +375,7 @@ void MainWindow::startCompression()
     m_preview->setText(tr("プレビュー準備中…"));
     m_progress->setRange(0, 1000);
     m_progress->setValue(0);
+    setState(tr("圧縮中"), "live");
     m_detail->setText(tr("準備中…"));
     setRunning(true);
     m_compressor->start(job);
@@ -371,6 +416,7 @@ void MainWindow::onFinished(const CompressResult& result)
             ? tr("%1 → %2（%3%）").arg(formatSize(m_inputSize), formatSize(outSize))
                   .arg(qRound(outSize * 100.0 / m_inputSize))
             : formatSize(outSize);
+        setState(tr("完了"), "ready");
         m_status->setText(tr("圧縮完了"));
         m_detail->setText(tr("%1　|　%2").arg(sizes, Encoders::label(result.encoder))
                           + (result.audioConverted ? tr("　|　音声は AAC に変換") : QString()));
@@ -407,6 +453,7 @@ void MainWindow::onFinished(const CompressResult& result)
     }
     case CompressResult::Cancelled:
         m_progress->setValue(0);
+        setState(tr("中止"));
         if (result.partialKept) {
             m_status->setText(tr("中止しました（途中までの動画を保存しました）"));
             m_detail->setText(QDir::toNativeSeparators(result.output));
@@ -417,6 +464,7 @@ void MainWindow::onFinished(const CompressResult& result)
         return;
     case CompressResult::Failed: {
         m_progress->setValue(0);
+        setState(tr("エラー"), "live");
         m_status->setText(tr("エラーが発生しました"));
         m_detail->setText(result.message);
         QMessageBox box(QMessageBox::Critical, tr("Slimdown"),
@@ -484,7 +532,7 @@ void MainWindow::showAbout()
            "<p>%2<br>配布: %3</p>"
            "<p>このプログラムは GNU General Public License version 3 で提供されます。"
            "保証はありません。</p>"
-           "<p>圧縮には <a href=\"https://ffmpeg.org/\">FFmpeg</a>（GPLv3）を、画面には "
+           "<p>圧縮には <a href=\"https://ffmpeg.org/\">FFmpeg</a>（GPL 2.0 以降）を、画面には "
            "<a href=\"https://www.qt.io/\">Qt</a>（LGPLv3）を使っています。"
            "詳しくは「ヘルプ」→「ライセンス情報」をご覧ください。</p>")
             .arg(QStringLiteral(SLIMDOWN_VERSION), QStringLiteral(SLIMDOWN_COPYRIGHT),

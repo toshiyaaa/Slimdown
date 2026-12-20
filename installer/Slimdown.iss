@@ -28,12 +28,18 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
+#ifdef Arm64
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+OutputBaseFilename=Slimdown-{#AppVersion}-arm64-Setup
+#else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+OutputBaseFilename=Slimdown-{#AppVersion}-Setup
+#endif
 PrivilegesRequired=admin
 LicenseFile={#StageDir}\licenses\Slimdown-LICENSE-GPL-3.0.txt
 OutputDir={#OutputDir}
-OutputBaseFilename=Slimdown-{#AppVersion}-Setup
 SetupIconFile=..\res\app_icon.ico
 SolidCompression=yes
 Compression=lzma2/ultra64
@@ -53,6 +59,13 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [InstallDelete]
 ; Files of older Slimdown builds that are no longer shipped.
 Type: files; Name: "{app}\ffprobe.exe"
+; Nothing of the other architecture (x64 <-> ARM64) may stay behind.
+Type: files; Name: "{app}\*.dll"
+Type: filesandordirs; Name: "{app}\platforms"
+Type: filesandordirs; Name: "{app}\styles"
+Type: filesandordirs; Name: "{app}\imageformats"
+Type: filesandordirs; Name: "{app}\iconengines"
+Type: filesandordirs; Name: "{app}\licenses"
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
